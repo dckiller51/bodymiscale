@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 <!--next-version-placeholder-->
 
+## 2026.12.0
+
+### 🔧 Bug fixes
+
+- **Body composition recalculated without a weigh-in after a restart or a template reload**: an impedance sensor coming back from `unavailable` or `unknown` with its previous value was processed as a new reading, and so were the impedances replayed at startup. In dual-frequency mode, if the last weigh-in had lost its 250 kHz packet, the shared sensors held one user's 50 kHz and another user's 250 kHz impedance, and a restart or a template reload recomputed the body composition from that mix (e.g. body fat moving from 34.2 % to 33.7 % with no weigh-in). Such a value is now ignored, like the weight already was, and the composition is only recalculated on a real weigh-in. After a restart, the sensors keep their last values as before. A sensor that resets to `unknown` between weigh-ins (e.g. ESPHome) still counts as a new reading as soon as a new value arrives. Fixes [#509](https://github.com/dckiller51/bodymiscale/issues/509).
+
 ## 2026.11.3
 
 ### 🔧 Bug fixes
