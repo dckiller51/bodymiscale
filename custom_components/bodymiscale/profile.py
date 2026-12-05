@@ -22,7 +22,6 @@ import json
 import logging
 import os
 import time
-import unicodedata
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Sequence
@@ -31,7 +30,7 @@ from typing import Any, cast
 from homeassistant.const import CONF_NAME
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 
 from .const import (
     CONF_NEAREST_TOLERANCE,
@@ -505,28 +504,20 @@ class NotificationCoordinator:
     async def _resolve_notify_service(self, device_id: str) -> str | None:
         """Return the notify service name for a mobile_app device_id.
 
-        The mobile_app integration registers a notify service named
-        ``mobile_app_<device_id>`` where <device_id> is the *internal*
-        identifier set by the companion app — NOT the display name of the
-        device.  This internal ID is stored as an identifier on the device
-        registry entry under the "mobile_app" domain:
-            device.identifiers == {("mobile_app", "<device_id>")}
+        mobile_app registers one notify target per Companion App, named after
+        the device name the app registered (``device_name`` in its config
+        entry), and the notify integration turns it into the service
+        ``slugify("mobile_app_" + device_name)``. iOS names a phone
+        "Alice’s iPhone" by default: the service is then
+        ``mobile_app_alices_iphone``.
 
-        Strategy (most-reliable first):
-        1. Read the "mobile_app" identifier from the device registry entry
-           and build ``mobile_app_<identifier>`` → check it exists.
-        2. Iterate all entities linked to the device in the entity registry
-           and look for one whose entity_id starts with "sensor." and whose
-           unique_id starts with "<something>_" followed by a suffix that
-           matches a registered notify service.
-        3. Last resort: iterate all registered notify services that start
-           with "mobile_app_" and try a case-insensitive substring match
-           against every identifier/name fragment of the device.
+        Candidates, in order: the name registered by the Companion App, the
+        device name in Home Assistant (same value unless the app re-registered
+        under another name), then the raw ``mobile_app`` identifier. Only an
+        exact service name is accepted, so a phone can never be matched to
+        another user's notify service.
         """
-        dev_reg = dr.async_get(self._hass)
-        ent_reg = er.async_get(self._hass)
-
-        device = dev_reg.async_get(device_id)
+        device = dr.async_get(self._hass).async_get(device_id)
         if device is None:
             _LOGGER.warning(
                 "NotificationCoordinator: device_id=%s not found in registry",
@@ -534,95 +525,44 @@ class NotificationCoordinator:
             )
             return None
 
-        # ── Strategy 1: mobile_app identifier (most reliable) ────────────
-        # The companion app always registers the device with an identifier
-        # tuple ("mobile_app", "<internal_device_id>").
+        names: list[str] = []
+        for entry_id in device.config_entries:
+            entry = self._hass.config_entries.async_get_entry(entry_id)
+            if entry is not None and entry.domain == "mobile_app":
+                registered = entry.data.get("device_name")
+                if registered:
+                    names.append(registered)
+        if device.name:
+            names.append(device.name)
+
+        candidates: list[str] = []
+        for name in names:
+            candidate = slugify(f"mobile_app_{name}")
+            if candidate not in candidates:
+                candidates.append(candidate)
         for domain, identifier in device.identifiers:
             if domain == "mobile_app":
                 candidate = f"mobile_app_{identifier}"
-                if self._hass.services.has_service("notify", candidate):
-                    _LOGGER.debug(
-                        "NotificationCoordinator: resolved '%s' via mobile_app identifier",
-                        candidate,
-                    )
-                    return candidate
-                # The identifier might have a different casing or suffix —
-                # try a case-insensitive match across all notify services.
-                identifier_lower = identifier.lower()
-                for svc in self._hass.services.async_services().get("notify", {}):
-                    if svc.lower() == f"mobile_app_{identifier_lower}":
-                        _LOGGER.debug(
-                            "NotificationCoordinator: resolved '%s' via mobile_app identifier (case-insensitive)",
-                            svc,
-                        )
-                        return svc
+                if candidate not in candidates:
+                    candidates.append(candidate)
 
-        # ── Strategy 2: entity registry lookup ───────────────────────────
-        # Each mobile_app device has entities whose unique_id is built as
-        # "<internal_device_id>_<sensor_suffix>".  The internal_device_id
-        # portion is the same string used in the notify service name.
-        notify_services = set(
-            self._hass.services.async_services().get("notify", {}).keys()
-        )
-        mobile_services = {s for s in notify_services if s.startswith("mobile_app_")}
-
-        for entry in ent_reg.entities.get_entries_for_device_id(device_id):
-            unique_id: str = entry.unique_id or ""
-            # unique_id format: "<device_id>_<suffix>"  e.g. "abc123_battery_level"
-            for svc in mobile_services:
-                # Strip "mobile_app_" prefix to get the raw device identifier
-                svc_id = svc[len("mobile_app_") :]
-                if unique_id.startswith(svc_id):
-                    _LOGGER.debug(
-                        "NotificationCoordinator: resolved '%s' via entity unique_id match",
-                        svc,
-                    )
-                    return svc
-
-        # ── Strategy 3: fuzzy substring match (last resort) ──────────────
-        # Collect all name fragments: display name words + all identifier values.
-        fragments = set()
-        if device.name:
-            # Normalise display name the same way the companion app does.
-            # Strip accents first (e.g. "Frédéric" → "Frederic") so the result
-            # matches the ASCII service name registered by the companion app.
-            nfkd = unicodedata.normalize("NFKD", device.name.strip())
-            normalized = "".join(
-                c for c in nfkd if not unicodedata.combining(c)
-            ).lower()
-            for ch in (" ", "-", ".", "(", ")"):
-                normalized = normalized.replace(ch, "_")
-            # Remove consecutive/trailing underscores
-            while "__" in normalized:
-                normalized = normalized.replace("__", "_")
-            normalized = normalized.strip("_")
-            fragments.add(normalized)
-
-        for _, identifier in device.identifiers:
-            fragments.add(identifier.lower())
-
-        for fragment in fragments:
-            # Skip overly short fragments to avoid false positives
-            if len(fragment) < 3:
-                continue
-            for svc in mobile_services:
-                svc_suffix = svc.lower().replace("mobile_app_", "")
-                if fragment in svc_suffix or svc_suffix in fragment:
-                    _LOGGER.debug(
-                        "NotificationCoordinator: resolved '%s' via fuzzy match (fragment='%s')",
-                        svc,
-                        fragment,
-                    )
-                    return svc
+        for candidate in candidates:
+            if self._hass.services.has_service("notify", candidate):
+                _LOGGER.debug(
+                    "NotificationCoordinator: resolved notify.%s for device '%s'",
+                    candidate,
+                    device.name,
+                )
+                return candidate
 
         _LOGGER.warning(
-            "NotificationCoordinator: could not resolve notify service for "
-            "device '%s' (id=%s). "
-            "Ensure the Home Assistant Companion App is installed and the device "
-            "is registered. Check Developer Tools > Actions > notify.* for the "
-            "correct service name.",
+            "NotificationCoordinator: no notify service found for device '%s' "
+            "(id=%s). Expected %s. Ensure the Home Assistant Companion App is "
+            "installed and the device is registered, and check Developer Tools "
+            "> Actions > notify.* for the service name.",
             device.name,
             device_id,
+            " or ".join(f"notify.{c}" for c in candidates) or "a mobile_app service",
         )
         return None
 

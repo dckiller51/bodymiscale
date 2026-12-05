@@ -474,6 +474,10 @@ class BodyScaleMetricsHandler:
                 return
             self._last_reported_ts[entity_id] = ts
             if entity_id in impedance_sensors:
+                if self._is_impedance_restore(
+                    entity_id, event.data.get("old_state"), new_state
+                ):
+                    return
                 self._check_fresh_impedance(entity_id, new_state)
             if self._hold_restored_weight(
                 entity_id, event.data.get("old_state"), new_state
@@ -564,7 +568,13 @@ class BodyScaleMetricsHandler:
                 state = self._hass.states.get(sensor_id)
                 if state is not None:
                     if sensor_id in impedance_sensors:
+                        # Only remember the value: the impedances held by the
+                        # sensors at startup may come from two different
+                        # weigh-ins (e.g. the 250 kHz packet of the last one
+                        # was lost), and the composition is already restored
+                        # by the sensor entities.
                         self._is_fresh_impedance(sensor_id, state)
+                        continue
                     self._state_changed(sensor_id, state)
         finally:
             self._bootstrapping = False
@@ -759,6 +769,39 @@ class BodyScaleMetricsHandler:
         self._stabilized_on_at = None
         self._stabilized_from_off = False
         self._last_impedance_raw = {}
+
+    def _is_impedance_restore(
+        self, entity_id: str, old_state: State | None, new_state: State
+    ) -> bool:
+        """Return True if an impedance sensor only came back with its last value.
+
+        Template entities become unavailable on a reload or a restart and come
+        back with their previous value. That value is not a reading of the
+        current weigh-in and may even belong to another user, so it must not
+        be stored nor trigger the impedance pass. A sensor coming back with a
+        new value (e.g. ESPHome resetting to unknown between weigh-ins) is a
+        real reading.
+        """
+        if old_state is not None and old_state.state not in (
+            STATE_UNAVAILABLE,
+            STATE_UNKNOWN,
+        ):
+            return False
+        previous = self._last_impedance_raw.get(entity_id)
+        if previous is None:
+            return False
+        try:
+            if float(previous) != float(new_state.state):
+                return False
+        except ValueError:
+            return False
+        _LOGGER.debug(
+            "[%s] Impedance %s back with its last value %s — ignored",
+            self._name,
+            entity_id,
+            new_state.state,
+        )
+        return True
 
     def _check_fresh_impedance(self, entity_id: str, state: State) -> None:
         """Note a fresh impedance reading and confirm a held weight."""

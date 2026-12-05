@@ -8,7 +8,12 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.const import EVENT_STATE_CHANGED, EVENT_STATE_REPORTED
+from homeassistant.const import (
+    EVENT_STATE_CHANGED,
+    EVENT_STATE_REPORTED,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
@@ -2556,4 +2561,118 @@ async def test_notify_stale_impedance_not_reused(
 
     assert Metric.IMPEDANCE_LOW not in handler._available_metrics
     assert Metric.LBM not in handler._available_metrics
+    handler.unload()
+
+
+# ===========================================================================
+# Dual impedance — sensor coming back from unavailable / startup replay (#509)
+# ===========================================================================
+
+
+def _dual_509_handler(hass: HomeAssistant, prefix: str) -> BodyScaleMetricsHandler:
+    config = _make_config(
+        weight_sensor=f"sensor.{prefix}_w",
+        impedance_mode=IMPEDANCE_MODE_DUAL,
+        impedance_low_sensor=f"sensor.{prefix}_low",
+        impedance_high_sensor=f"sensor.{prefix}_high",
+    )
+    return BodyScaleMetricsHandler(hass, config, config_entry_id="e1")
+
+
+async def test_dual_impedance_back_from_unavailable_not_a_reading(
+    hass: HomeAssistant,
+) -> None:
+    """A template reload (unavailable → same values) does not recompute."""
+    handler = _dual_509_handler(hass, "i509")
+    hass.states.async_set("sensor.i509_w", "61.2")
+    hass.states.async_set("sensor.i509_low", "509.0")
+    hass.states.async_set("sensor.i509_high", "450.0")
+    await hass.async_block_till_done()
+    assert Metric.FAT_PERCENTAGE in handler._available_metrics
+
+    fat: list[Any] = []
+    impedance_low: list[Any] = []
+    handler.subscribe(Metric.FAT_PERCENTAGE, fat.append)
+    handler.subscribe(Metric.IMPEDANCE_LOW, impedance_low.append)
+    fat.clear()
+    impedance_low.clear()
+
+    for entity_id in ("sensor.i509_w", "sensor.i509_low", "sensor.i509_high"):
+        hass.states.async_set(entity_id, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.i509_w", "61.2")
+    hass.states.async_set("sensor.i509_low", "509.0")
+    hass.states.async_set("sensor.i509_high", "450.0")
+    await hass.async_block_till_done()
+
+    assert fat == []
+    assert impedance_low == []
+    handler.unload()
+
+
+async def test_dual_impedance_not_recomputed_at_startup(
+    hass: HomeAssistant,
+) -> None:
+    """The values held by the sensors at startup may mix two weigh-ins."""
+    hass.states.async_set("sensor.i509s_w", "61.2")
+    hass.states.async_set("sensor.i509s_low", "509.0")
+    hass.states.async_set("sensor.i509s_high", "450.0")
+    await hass.async_block_till_done()
+
+    handler = _dual_509_handler(hass, "i509s")
+
+    assert Metric.WEIGHT in handler._available_metrics
+    assert Metric.IMPEDANCE_LOW not in handler._available_metrics
+    assert Metric.FAT_PERCENTAGE not in handler._available_metrics
+
+    # The next real weigh-in is computed normally
+    hass.states.async_set("sensor.i509s_w", "61.4")
+    hass.states.async_set("sensor.i509s_low", "511.0")
+    hass.states.async_set("sensor.i509s_high", "452.0")
+    await hass.async_block_till_done()
+    assert Metric.FAT_PERCENTAGE in handler._available_metrics
+    handler.unload()
+
+
+async def test_dual_impedance_first_reading_after_unknown_accepted(
+    hass: HomeAssistant,
+) -> None:
+    """ESPHome: impedances are unknown at startup, the next weigh-in counts."""
+    hass.states.async_set("sensor.i509e_w", STATE_UNKNOWN)
+    hass.states.async_set("sensor.i509e_low", STATE_UNKNOWN)
+    hass.states.async_set("sensor.i509e_high", STATE_UNKNOWN)
+    await hass.async_block_till_done()
+    handler = _dual_509_handler(hass, "i509e")
+
+    hass.states.async_set("sensor.i509e_w", "61.2")
+    hass.states.async_set("sensor.i509e_low", "509.0")
+    hass.states.async_set("sensor.i509e_high", "450.0")
+    await hass.async_block_till_done()
+
+    assert Metric.FAT_PERCENTAGE in handler._available_metrics
+    handler.unload()
+
+
+async def test_dual_impedance_back_from_unknown_with_new_value_accepted(
+    hass: HomeAssistant,
+) -> None:
+    """ESPHome resets between weigh-ins: a new value after unknown counts."""
+    handler = _dual_509_handler(hass, "i509n")
+    hass.states.async_set("sensor.i509n_w", "61.2")
+    hass.states.async_set("sensor.i509n_low", "509.0")
+    hass.states.async_set("sensor.i509n_high", "450.0")
+    await hass.async_block_till_done()
+
+    fat: list[Any] = []
+    handler.subscribe(Metric.FAT_PERCENTAGE, fat.append)
+    fat.clear()
+    for entity_id in ("sensor.i509n_w", "sensor.i509n_low", "sensor.i509n_high"):
+        hass.states.async_set(entity_id, STATE_UNKNOWN)
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.i509n_w", "61.6")
+    hass.states.async_set("sensor.i509n_low", "512.0")
+    hass.states.async_set("sensor.i509n_high", "455.0")
+    await hass.async_block_till_done()
+
+    assert len(fat) >= 1
     handler.unload()

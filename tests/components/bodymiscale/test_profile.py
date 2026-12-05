@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.bodymiscale.const import (
     CONF_NEAREST_TOLERANCE,
@@ -593,18 +595,33 @@ async def test_async_notify_message_format_error_falls_back(
 
 
 # ===========================================================================
-# _resolve_notify_service — all 3 strategies
+# _resolve_notify_service — mobile_app naming rule (#510)
 # ===========================================================================
 
 
 def _make_device(
     name: str = "Smartphone Alice",
     identifiers: set | None = None,
+    config_entries: set | None = None,
 ) -> MagicMock:
     device = MagicMock()
     device.name = name
     device.identifiers = identifiers or {("mobile_app", "alice_phone_id")}
+    device.config_entries = config_entries or set()
     return device
+
+
+async def _resolve(
+    hass: HomeAssistant, device: MagicMock, services: set[str]
+) -> str | None:
+    coord = _make_coordinator(hass)
+    for service in services:
+        hass.services.async_register("notify", service, AsyncMock())
+    with patch("custom_components.bodymiscale.profile.dr.async_get") as mock_dev_reg:
+        mock_dev_reg.return_value.async_get.return_value = device
+        result = await coord._resolve_notify_service("device_123")
+    coord.unload()
+    return result
 
 
 async def test_resolve_device_not_in_registry(hass: HomeAssistant) -> None:
@@ -619,150 +636,80 @@ async def test_resolve_device_not_in_registry(hass: HomeAssistant) -> None:
     coord.unload()
 
 
-async def test_resolve_strategy1_exact_match(hass: HomeAssistant) -> None:
-    """Strategy 1: mobile_app identifier builds service name directly."""
-    coord = _make_coordinator(hass)
-    device = _make_device(identifiers={("mobile_app", "smartphone_alice")})
-
-    with (
-        patch("custom_components.bodymiscale.profile.dr.async_get") as mock_dev_reg,
-        patch("custom_components.bodymiscale.profile.er.async_get"),
-    ):
-        mock_dev_reg.return_value.async_get.return_value = device
-        hass.services._services.setdefault("notify", {})
-        hass.services._services["notify"]["mobile_app_smartphone_alice"] = MagicMock()
-
-        result = await coord._resolve_notify_service("device_123")
-
-    assert result == "mobile_app_smartphone_alice"
-    coord.unload()
-
-
-async def test_resolve_strategy1_case_insensitive(hass: HomeAssistant) -> None:
-    """Strategy 1: case-insensitive fallback when exact candidate not found."""
-    coord = _make_coordinator(hass)
-    device = _make_device(identifiers={("mobile_app", "SmartphoneAlice")})
-
-    registered_services = {"mobile_app_smartphonealice": MagicMock()}
-
-    def fake_has_service(self_reg, domain: str, service: str) -> bool:
-        return service in registered_services
-
-    def fake_async_services(self_reg):
-        return {"notify": registered_services}
-
-    with (
-        patch("custom_components.bodymiscale.profile.dr.async_get") as mock_dev_reg,
-        patch("custom_components.bodymiscale.profile.er.async_get"),
-        patch(
-            "homeassistant.core.ServiceRegistry.has_service",
-            fake_has_service,
-        ),
-        patch(
-            "homeassistant.core.ServiceRegistry.async_services",
-            fake_async_services,
-        ),
-    ):
-        mock_dev_reg.return_value.async_get.return_value = device
-        result = await coord._resolve_notify_service("device_123")
-
-    assert result == "mobile_app_smartphonealice"
-    coord.unload()
-
-
-async def test_resolve_strategy2_entity_unique_id(hass: HomeAssistant) -> None:
-    """Strategy 2: match notify service via entity unique_id prefix."""
-    coord = _make_coordinator(hass)
-    device = _make_device(identifiers={("other_domain", "irrelevant")})
-
-    mock_entry = MagicMock()
-    mock_entry.unique_id = "abc123_battery_level"
-
-    with (
-        patch("custom_components.bodymiscale.profile.dr.async_get") as mock_dev_reg,
-        patch("custom_components.bodymiscale.profile.er.async_get") as mock_ent_reg,
-    ):
-        mock_dev_reg.return_value.async_get.return_value = device
-        mock_ent_reg.return_value.entities.get_entries_for_device_id.return_value = [
-            mock_entry
-        ]
-        hass.services._services.setdefault("notify", {})
-        hass.services._services["notify"]["mobile_app_abc123"] = MagicMock()
-
-        result = await coord._resolve_notify_service("device_123")
-
-    assert result == "mobile_app_abc123"
-    coord.unload()
-
-
-async def test_resolve_strategy3_fuzzy_ascii_name(hass: HomeAssistant) -> None:
-    """Strategy 3: fuzzy match on normalized ASCII device name."""
-    coord = _make_coordinator(hass)
+async def test_resolve_from_device_name(hass: HomeAssistant) -> None:
+    """The service is slugify("mobile_app_" + device name)."""
     device = _make_device(
-        name="Smartphone Alice",
-        identifiers={("other_domain", "irrelevant")},
+        name="Smartphone Alice", identifiers={("mobile_app", "uuid-1")}
     )
-
-    with (
-        patch("custom_components.bodymiscale.profile.dr.async_get") as mock_dev_reg,
-        patch("custom_components.bodymiscale.profile.er.async_get") as mock_ent_reg,
-    ):
-        mock_dev_reg.return_value.async_get.return_value = device
-        mock_ent_reg.return_value.entities.get_entries_for_device_id.return_value = []
-        hass.services._services.setdefault("notify", {})
-        hass.services._services["notify"]["mobile_app_smartphone_alice"] = MagicMock()
-
-        result = await coord._resolve_notify_service("device_123")
-
+    result = await _resolve(hass, device, {"mobile_app_smartphone_alice"})
     assert result == "mobile_app_smartphone_alice"
-    coord.unload()
 
 
-async def test_resolve_strategy3_fuzzy_accented_name(hass: HomeAssistant) -> None:
-    """Strategy 3: accented display name must match ASCII service name after NFKD normalization."""
-    coord = _make_coordinator(hass)
-    device = _make_device(
-        name="Smartphone Aurélien",
-        identifiers={("other_domain", "irrelevant")},
-    )
-
-    with (
-        patch("custom_components.bodymiscale.profile.dr.async_get") as mock_dev_reg,
-        patch("custom_components.bodymiscale.profile.er.async_get") as mock_ent_reg,
-    ):
-        mock_dev_reg.return_value.async_get.return_value = device
-        mock_ent_reg.return_value.entities.get_entries_for_device_id.return_value = []
-        hass.services._services.setdefault("notify", {})
-        hass.services._services["notify"]["mobile_app_smartphone_aurelien"] = (
-            MagicMock()
-        )
-
-        result = await coord._resolve_notify_service("device_123")
-
+async def test_resolve_accented_name(hass: HomeAssistant) -> None:
+    """Accents are removed like Home Assistant does."""
+    device = _make_device(name="Smartphone Aurélien")
+    result = await _resolve(hass, device, {"mobile_app_smartphone_aurelien"})
     assert result == "mobile_app_smartphone_aurelien"
-    coord.unload()
 
 
-async def test_resolve_all_strategies_fail_returns_none(hass: HomeAssistant) -> None:
-    """Must return None when no strategy succeeds and log a warning."""
-    coord = _make_coordinator(hass)
+async def test_resolve_ios_typographic_apostrophe(hass: HomeAssistant) -> None:
+    """IOS default name "Alice’s iPhone" (U+2019) → mobile_app_alices_iphone."""
     device = _make_device(
-        name="Unknown Device XYZ",
-        identifiers={("other_domain", "irrelevant")},
+        name="Alice\u2019s iPhone",
+        identifiers={("mobile_app", "8B5C3F0E-1A2B-4C3D-9E8F-0123456789AB")},
     )
+    result = await _resolve(hass, device, {"mobile_app_alices_iphone"})
+    assert result == "mobile_app_alices_iphone"
 
-    with (
-        patch("custom_components.bodymiscale.profile.dr.async_get") as mock_dev_reg,
-        patch("custom_components.bodymiscale.profile.er.async_get") as mock_ent_reg,
-    ):
-        mock_dev_reg.return_value.async_get.return_value = device
-        mock_ent_reg.return_value.entities.get_entries_for_device_id.return_value = []
-        hass.services._services.setdefault("notify", {})
 
-        result = await coord._resolve_notify_service("device_123")
+async def test_resolve_straight_apostrophe(hass: HomeAssistant) -> None:
+    """A straight apostrophe gives mobile_app_alice_s_iphone."""
+    device = _make_device(name="Alice's iPhone")
+    result = await _resolve(hass, device, {"mobile_app_alice_s_iphone"})
+    assert result == "mobile_app_alice_s_iphone"
 
+
+async def test_resolve_uses_companion_app_registered_name(
+    hass: HomeAssistant,
+) -> None:
+    """The name registered by the app wins over a device renamed in HA."""
+    entry = MockConfigEntry(
+        domain="mobile_app", data={"device_name": "Alice\u2019s iPhone"}
+    )
+    entry.add_to_hass(hass)
+    device = _make_device(name="Phone of Alice", config_entries={entry.entry_id})
+    result = await _resolve(
+        hass, device, {"mobile_app_alices_iphone", "mobile_app_phone_of_alice_x"}
+    )
+    assert result == "mobile_app_alices_iphone"
+
+
+async def test_resolve_mobile_app_identifier_exact_fallback(
+    hass: HomeAssistant,
+) -> None:
+    """The raw mobile_app identifier is still accepted as an exact name."""
+    device = _make_device(
+        name="Unrelated", identifiers={("mobile_app", "smartphone_alice")}
+    )
+    result = await _resolve(hass, device, {"mobile_app_smartphone_alice"})
+    assert result == "mobile_app_smartphone_alice"
+
+
+async def test_resolve_never_picks_another_phone(hass: HomeAssistant) -> None:
+    """A phone named "iPhone" must not match Bob's notify service."""
+    device = _make_device(name="iPhone", identifiers={("mobile_app", "uuid-2")})
+    result = await _resolve(hass, device, {"mobile_app_bob_s_iphone"})
     assert result is None
-    coord.unload()
+
+
+async def test_resolve_no_service_returns_none(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Must return None and name the expected service in the warning."""
+    device = _make_device(name="Alice\u2019s iPhone", identifiers={("x", "y")})
+    result = await _resolve(hass, device, set())
+    assert result is None
+    assert "notify.mobile_app_alices_iphone" in caplog.text
 
 
 # ===========================================================================
