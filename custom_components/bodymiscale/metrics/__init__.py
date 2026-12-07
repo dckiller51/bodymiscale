@@ -1182,18 +1182,22 @@ class BodyScaleMetricsHandler:
             return False, "invalid_format"
 
         if val < CONSTRAINT_WEIGHT_MIN:
-            # Scale reset to zero — clear last accepted weight for this cycle.
-            # The next reading is a new measurement even if it equals the
-            # previous weight (e.g. ESPHome scales resetting to 0).
+            # Scale reset — clear last accepted weight for this cycle. The
+            # next reading is a new measurement even if it equals the previous
+            # weight. ESPHome scales reset to 0, while xiaomi_ble keeps
+            # advertising small residual values (e.g. 1.75 kg) after a
+            # weigh-in: neither is a person, so no problem is reported. This
+            # check runs before the profile filter, so a problem here would
+            # hit every profile sharing the sensor.
             self._last_accepted_weight = None
             self._known_weight = None
-            if val == 0.0:
-                _LOGGER.debug(
-                    "[%s] Weight 0.0 kg — scale reset, ignoring silently", self._name
-                )
-                return False, None
-            _LOGGER.debug("Weight %.2f kg below minimum — ignoring (scale reset)", val)
-            return False, "low"
+            _LOGGER.debug(
+                "[%s] Weight %.2f kg below %d kg — scale reset, ignoring silently",
+                self._name,
+                val,
+                CONSTRAINT_WEIGHT_MIN,
+            )
+            return False, None
         if val > CONSTRAINT_WEIGHT_MAX:
             return False, "high"
 
