@@ -515,8 +515,8 @@ async def test_weight_in_pounds_above_limit_sets_problem(hass: HomeAssistant) ->
     handler.unload()
 
 
-async def test_weight_in_pounds_below_limit_sets_problem(hass: HomeAssistant) -> None:
-    """20 lb (~9.1 kg) is below the 10 kg minimum once converted."""
+async def test_weight_in_pounds_below_limit_is_a_reset(hass: HomeAssistant) -> None:
+    """20 lb (~9.1 kg) is below the 10 kg minimum once converted: a reset."""
     config = _make_config(weight_sensor="sensor.w_lbs_light")
     handler = BodyScaleMetricsHandler(hass, config, config_entry_id="e1")
 
@@ -529,7 +529,58 @@ async def test_weight_in_pounds_below_limit_sets_problem(hass: HomeAssistant) ->
     await hass.async_block_till_done()
 
     assert len(values) == 0
-    assert any("weight_low" in str(v) for v in status_values)
+    assert not any("weight_low" in str(v) for v in status_values)
+    handler.unload()
+
+
+async def test_residual_weight_after_weigh_in_no_problem(
+    hass: HomeAssistant,
+) -> None:
+    """xiaomi_ble residual value after a weigh-in is a reset, not a problem (#513).
+
+    Four profiles share the sensor: none of them must switch to 'problem'.
+    """
+    handlers = []
+    statuses: list[list[Any]] = []
+    for i in range(4):
+        config = _make_config(weight_sensor="sensor.w_resid")
+        handler = BodyScaleMetricsHandler(hass, config, config_entry_id=f"e{i}")
+        status: list[Any] = []
+        handler.subscribe(Metric.STATUS, status.append)
+        handlers.append(handler)
+        statuses.append(status)
+
+    hass.states.async_set("sensor.w_resid", "72.4")
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.w_resid", "1.75")
+    await hass.async_block_till_done()
+
+    for handler, status in zip(handlers, statuses, strict=True):
+        assert not any("weight_low" in str(v) for v in status)
+        assert handler._sensor_problems == {}
+        handler.unload()
+
+
+async def test_residual_weight_still_resets_the_cycle(hass: HomeAssistant) -> None:
+    """After a residual value, the same weight again is a new measurement."""
+    config = _make_config(weight_sensor="sensor.w_resid2")
+    handler = BodyScaleMetricsHandler(hass, config, config_entry_id="e1")
+    hass.states.async_set("sensor.w_resid2", "72.4")
+    await hass.async_block_till_done()
+    first = handler._available_metrics.get(Metric.LAST_MEASUREMENT_TIME)
+    assert first is not None
+
+    hass.states.async_set("sensor.w_resid2", "1.75")
+    await hass.async_block_till_done()
+    assert handler._last_accepted_weight is None
+
+    with patch(
+        "custom_components.bodymiscale.metrics.dt_util.utcnow",
+        return_value=first + timedelta(minutes=5),
+    ):
+        hass.states.async_set("sensor.w_resid2", "72.4")
+        await hass.async_block_till_done()
+    assert handler._available_metrics[Metric.LAST_MEASUREMENT_TIME] > first
     handler.unload()
 
 

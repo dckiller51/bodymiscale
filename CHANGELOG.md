@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 <!--next-version-placeholder-->
 
+## 2026.12.1
+
+### 🔧 Bug fixes
+
+- **Status stuck on "Problem" (`weight_low`) after every weigh-in with `xiaomi_ble`**: after a weigh-in, the scale keeps advertising small residual values (e.g. 1.75 kg) instead of 0. Bodymiscale already treated any reading below 10 kg as a scale reset, but only an exact 0 was ignored silently: any other value reported `weight_low`. Since this check runs before the profile filter, every profile sharing the scale switched to "Problem" until the next weigh-in. A reading below 10 kg is now always a silent scale reset: no problem, no measurement. Weights above 200 kg are still reported as `weight_high`. Fixes [#513](https://github.com/dckiller51/bodymiscale/issues/513).
+
 ## 2026.12.0
 
 ### 🔧 Bug fixes
