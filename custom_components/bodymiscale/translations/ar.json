@@ -1,0 +1,311 @@
+{
+  "common": {
+    "weighing_message": "قياس جديد: {weight:.1f} كغ",
+    "weighing_title": "Bodymiscale — من على الميزان؟"
+  },
+  "config": {
+    "abort": {
+      "already_configured": "يوجد ملف شخصي مُعدّ بهذا الاسم مسبقًا."
+    },
+    "error": {
+      "height_limit": "الطول مرتفع جدًا (الحد: 220 سم).",
+      "height_low": "الطول منخفض جدًا (الحد الأدنى: 50 سم).",
+      "invalid_date": "تاريخ غير صالح.",
+      "name_already_used": "هذا الاسم مستخدم بالفعل في ملف شخصي آخر. اختر اسمًا مختلفًا.",
+      "notify_device_required": "اختر جهازًا محمولًا واحدًا على الأقل.",
+      "weight_limit": "الوزن مرتفع جدًا (الحد: 200 كغ).",
+      "weight_low": "الوزن منخفض جدًا (الحد الأدنى: 10 كغ).",
+      "weight_range_invalid": "يجب أن يكون الحد الأدنى للوزن أقل تمامًا من الحد الأقصى للوزن.",
+      "weight_range_overlap": "يتداخل هذا النطاق مع نطاق مستخدم آخر. يجب ألا تشترك النطاقات في أي قيمة — عدّل الحدود وفقًا لذلك.",
+      "xiaomi_home_requires_dual": "Xiaomi Home متاح فقط في وضع التردد المزدوج لـ S400.",
+      "zepp_life_not_dual": "Zepp Life مخصص للموازين أحادية التردد فقط. لميزان S400، اختر «علمي» أو Xiaomi Home."
+    },
+    "step": {
+      "modes": {
+        "data": {
+          "calculation_mode": "طريقة الحساب",
+          "height": "الطول (سم)",
+          "impedance_mode": "وضع المعاوقة",
+          "profile_method": "طريقة تحديد المستخدم"
+        },
+        "data_description": {
+          "calculation_mode": "اختر حسب ميزانك. ميزان Mi Scale (تردد أحادي): Xiaomi — Zepp Life = نفس قيم تطبيق Zepp Life، وعلمي = معادلات منظمة الصحة العالمية / Schofield. ميزان S400 (تردد مزدوج): علمي = معادلات S400 العلمية، وXiaomi Home = نفس قيم تطبيق Xiaomi Home.",
+          "impedance_mode": "بدون: ميزان بلا مستشعر معاوقة. قياسي: تردد أحادي (Xiaomi Gen2). تردد مزدوج S400: مستشعران عند 50 kHz و250 kHz.",
+          "profile_method": "كيف يحدد bodymiscale المستخدم الذي يُنسب إليه القياس. اختر \"بدون\" إذا كنت تستخدم مستشعرات مخصصة لكل شخص."
+        },
+        "title": "أوضاع التشغيل"
+      },
+      "profile": {
+        "data": {
+          "initial_weight": "الوزن الأولي (كغ)",
+          "nearest_tolerance": "هامش أقرب وزن (كغ)",
+          "notify_device_id": "الأجهزة المحمولة التي تستقبل الإشعار",
+          "notify_weight_max": "أقصى وزن للإشعار (اختياري)",
+          "notify_weight_min": "أدنى وزن للإشعار (اختياري)",
+          "profile_id": "معرّف الملف الشخصي (1–5)",
+          "weight_max": "الحد الأقصى لوزن النطاق (كغ، غير مشمول)",
+          "weight_min": "الحد الأدنى لوزن النطاق (كغ، مشمول)"
+        },
+        "data_description": {
+          "initial_weight": "الوزن الحالي المستخدم لتهيئة هذا المستخدم عند تفعيل المطابقة بأقرب وزن لأول مرة.",
+          "nearest_tolerance": "أقصى فرق مسموح به بين قيمة المستشعر والوزن الحالي للمستخدم. القيمة الافتراضية ±5 كغ.",
+          "notify_device_id": "الهواتف التي ستستقبل إشعارًا تفاعليًا بعد كل وزن. اختر أكثر من هاتف ليتمكن أي شخص في المنزل من التأكيد. اضغط على اسمك لتأكيد القياس.",
+          "notify_weight_max": "أرسل الإشعار لهذا المستخدم فقط إذا كان الوزن المقاس أقل من هذه القيمة أو مساويًا لها. اتركه فارغًا للإشعار دائمًا.",
+          "notify_weight_min": "أرسل الإشعار لهذا المستخدم فقط إذا كان الوزن المقاس أكبر من هذه القيمة أو مساويًا لها. اتركه فارغًا للإشعار دائمًا.",
+          "weight_max": "الحد الأعلى، غير مشمول في النطاق. إذا كان نطاق المستخدم التالي يبدأ من 65 كغ، فأدخل هنا 64.99 كغ كحد أقصى.",
+          "weight_min": "الحد الأدنى، مشمول في النطاق. يُنسب القياس إلى هذا المستخدم إذا كان وزنه ≥ هذه القيمة."
+        },
+        "title": "إعدادات الملف الشخصي"
+      },
+      "sensors": {
+        "data": {
+          "impedance": "مستشعر المعاوقة (تردد أحادي)",
+          "impedance_high": "مستشعر المعاوقة عالي التردد (250 kHz)",
+          "impedance_low": "مستشعر المعاوقة منخفض التردد (50 kHz)",
+          "profile_id_sensor": "مستشعر معرّف الملف الشخصي (معرّف الميزان)",
+          "stabilized": "مستشعر الثبات",
+          "weight": "مستشعر الوزن"
+        },
+        "data_description": {
+          "impedance": "قيمة المعاوقة الواحدة التي يوفرها ميزانك.",
+          "impedance_high": "المعاوقة المقاسة عند 250 kHz (S400).",
+          "impedance_low": "المعاوقة المقاسة عند 50 kHz (S400).",
+          "stabilized": "مستشعر ثنائي (binary_sensor) يوفره الميزان ويشير إلى توفر قياس ثابت."
+        },
+        "title": "اختيار المستشعرات"
+      },
+      "user": {
+        "data": {
+          "birthday": "تاريخ الميلاد",
+          "gender": "الجنس",
+          "name": "الاسم"
+        },
+        "title": "هوية المستخدم"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "basal_metabolism": { "name": "الأيض الأساسي" },
+      "bmi": { "name": "مؤشر كتلة الجسم" },
+      "body_cell_mass": { "name": "كتلة خلايا الجسم" },
+      "body_fat": { "name": "دهون الجسم" },
+      "body_score": { "name": "تقييم الجسم" },
+      "body_type": {
+        "name": "نوع الجسم",
+        "state": {
+          "balanced": "متوازن",
+          "balanced_muscular": "متوازن عضلي",
+          "balanced_skinny": "متوازن نحيف",
+          "lack_exercise": "قليل التمارين",
+          "obese": "بدين",
+          "overweight": "زيادة في الوزن",
+          "skinny": "نحيف",
+          "skinny_muscular": "نحيف عضلي",
+          "thick_set": "ممتلئ البنية"
+        }
+      },
+      "bone_mass": { "name": "كتلة العظام" },
+      "ecw_tbw_ratio": { "name": "نسبة ECW/TBW" },
+      "extracellular_water": { "name": "الماء خارج الخلايا" },
+      "impedance": { "name": "المعاوقة" },
+      "impedance_high": { "name": "المعاوقة (250 kHz)" },
+      "impedance_low": { "name": "المعاوقة (50 kHz)" },
+      "intracellular_water": { "name": "الماء داخل الخلايا" },
+      "last_measurement_time": { "name": "آخر قياس" },
+      "lean_body_mass": { "name": "كتلة الجسم الخالية من الدهون" },
+      "metabolic_age": { "name": "العمر الأيضي" },
+      "muscle_mass": { "name": "الكتلة العضلية" },
+      "protein": { "name": "البروتين" },
+      "skeletal_muscle_mass": { "name": "كتلة العضلات الهيكلية" },
+      "visceral_fat": { "name": "الدهون الحشوية" },
+      "water": { "name": "الماء" },
+      "weight": { "name": "الوزن" }
+    }
+  },
+  "entity_component": {
+    "_": {
+      "name": "bodymiscale",
+      "state": {
+        "ok": "سليم",
+        "problem": "مشكلة"
+      },
+      "state_attributes": {
+        "age": { "name": "العمر" },
+        "basal_metabolism": { "name": "الأيض الأساسي" },
+        "bcm": { "name": "كتلة خلايا الجسم" },
+        "bmi": { "name": "مؤشر كتلة الجسم" },
+        "bmi_label": {
+          "name": "تصنيف مؤشر كتلة الجسم",
+          "state": {
+            "massive_obesity": "سمنة مفرطة",
+            "moderate_obesity": "سمنة متوسطة",
+            "normal_or_healthy_weight": "وزن طبيعي أو صحي",
+            "overweight": "زيادة في الوزن",
+            "severe_obesity": "سمنة شديدة",
+            "slight_overweight": "زيادة طفيفة في الوزن",
+            "unavailable": "غير متاح",
+            "underweight": "نقص في الوزن"
+          }
+        },
+        "body_fat": { "name": "دهون الجسم" },
+        "body_score": { "name": "تقييم الجسم" },
+        "body_type": {
+          "name": "نوع الجسم",
+          "state": {
+            "balanced": "متوازن",
+            "balanced_muscular": "متوازن عضلي",
+            "balanced_skinny": "متوازن نحيف",
+            "lack_exercise": "قليل التمارين",
+            "obese": "بدين",
+            "overweight": "زيادة في الوزن",
+            "skinny": "نحيف",
+            "skinny_muscular": "نحيف عضلي",
+            "thick_set": "ممتلئ البنية",
+            "unavailable": "غير متاح"
+          }
+        },
+        "bone_mass": { "name": "كتلة العظام" },
+        "ecw_tbw_ratio": { "name": "نسبة ECW/TBW" },
+        "extracellular_water": { "name": "الماء خارج الخلايا" },
+        "fat_mass_to_gain": { "name": "كتلة الدهون المطلوب اكتسابها" },
+        "fat_mass_to_lose": { "name": "كتلة الدهون المطلوب فقدانها" },
+        "gender": {
+          "name": "الجنس",
+          "state": {
+            "female": "أنثى",
+            "male": "ذكر"
+          }
+        },
+        "height": { "name": "الطول" },
+        "ideal": { "name": "الوزن المثالي" },
+        "impedance": { "name": "المعاوقة" },
+        "impedance_high": { "name": "المعاوقة (250 kHz)" },
+        "impedance_low": { "name": "المعاوقة (50 kHz)" },
+        "intracellular_water": { "name": "الماء داخل الخلايا" },
+        "last_measurement_time": { "name": "آخر قياس" },
+        "lean_body_mass": { "name": "كتلة الجسم الخالية من الدهون" },
+        "metabolic_age": { "name": "العمر الأيضي" },
+        "muscle_mass": { "name": "الكتلة العضلية" },
+        "problem": {
+          "name": "مشكلة",
+          "state": {
+            "impedance_high": "المعاوقة مرتفعة جدًا",
+            "impedance_high_high": "المعاوقة عند 250 kHz مرتفعة جدًا",
+            "impedance_high_low": "المعاوقة عند 250 kHz منخفضة جدًا",
+            "impedance_high_unavailable": "المعاوقة عند 250 kHz غير متاحة",
+            "impedance_low": "المعاوقة منخفضة جدًا",
+            "impedance_low_high": "المعاوقة عند 50 kHz مرتفعة جدًا",
+            "impedance_low_low": "المعاوقة عند 50 kHz منخفضة جدًا",
+            "impedance_low_unavailable": "المعاوقة عند 50 kHz غير متاحة",
+            "impedance_unavailable": "المعاوقة غير متاحة",
+            "none": "لا يوجد",
+            "weight_high": "الوزن مرتفع جدًا",
+            "weight_invalid_format": "صيغة الوزن غير صالحة",
+            "weight_low": "الوزن منخفض جدًا",
+            "weight_unavailable": "الوزن غير متاح"
+          }
+        },
+        "protein": { "name": "البروتين" },
+        "skeletal_muscle_mass": { "name": "كتلة العضلات الهيكلية" },
+        "visceral_fat": { "name": "الدهون الحشوية" },
+        "water": { "name": "الماء" },
+        "weight": { "name": "الوزن" }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "height_limit": "الطول مرتفع جدًا (الحد: 220 سم).",
+      "height_low": "الطول منخفض جدًا (الحد الأدنى: 50 سم).",
+      "notify_device_required": "اختر جهازًا محمولًا واحدًا على الأقل.",
+      "weight_limit": "الوزن مرتفع جدًا (الحد: 200 كغ).",
+      "weight_low": "الوزن منخفض جدًا (الحد الأدنى: 10 كغ).",
+      "weight_range_invalid": "يجب أن يكون الحد الأدنى للوزن أقل تمامًا من الحد الأقصى للوزن.",
+      "weight_range_overlap": "يتداخل هذا النطاق مع نطاق مستخدم آخر. يجب ألا تشترك النطاقات في أي قيمة — عدّل الحدود وفقًا لذلك.",
+      "xiaomi_home_requires_dual": "Xiaomi Home متاح فقط في وضع التردد المزدوج لـ S400.",
+      "zepp_life_not_dual": "Zepp Life مخصص للموازين أحادية التردد فقط. لميزان S400، اختر «علمي» أو Xiaomi Home."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "calculation_mode": "طريقة الحساب",
+          "height": "الطول (سم)",
+          "impedance_mode": "وضع المعاوقة",
+          "profile_method": "طريقة تحديد المستخدم"
+        },
+        "data_description": {
+          "calculation_mode": "اختر حسب ميزانك. ميزان Mi Scale (تردد أحادي): Xiaomi — Zepp Life = نفس قيم تطبيق Zepp Life، وعلمي = معادلات منظمة الصحة العالمية / Schofield. ميزان S400 (تردد مزدوج): علمي = معادلات S400 العلمية، وXiaomi Home = نفس قيم تطبيق Xiaomi Home.",
+          "impedance_mode": "بدون: ميزان بلا مستشعر معاوقة. قياسي: تردد أحادي (Xiaomi Gen2). تردد مزدوج S400: مستشعران عند 50 kHz و250 kHz.",
+          "profile_method": "كيف يحدد bodymiscale المستخدم الذي يُنسب إليه القياس. اختر \"بدون\" إذا كنت تستخدم مستشعرات مخصصة لكل شخص."
+        },
+        "title": "تعديل أوضاع التشغيل"
+      },
+      "profile": {
+        "data": {
+          "initial_weight": "الوزن الأولي (كغ)",
+          "nearest_tolerance": "هامش أقرب وزن (كغ)",
+          "notify_device_id": "الأجهزة المحمولة التي تستقبل الإشعار",
+          "notify_weight_max": "أقصى وزن للإشعار (اختياري)",
+          "notify_weight_min": "أدنى وزن للإشعار (اختياري)",
+          "profile_id": "معرّف الملف الشخصي (1–5)",
+          "weight_max": "الحد الأقصى لوزن النطاق (كغ، غير مشمول)",
+          "weight_min": "الحد الأدنى لوزن النطاق (كغ، مشمول)"
+        },
+        "data_description": {
+          "initial_weight": "الوزن الحالي المستخدم لتهيئة هذا المستخدم عند تفعيل المطابقة بأقرب وزن لأول مرة.",
+          "nearest_tolerance": "أقصى فرق مسموح به بين قيمة المستشعر والوزن الحالي للمستخدم. القيمة الافتراضية ±5 كغ.",
+          "notify_device_id": "الهواتف التي ستستقبل إشعارًا تفاعليًا بعد كل وزن. اختر أكثر من هاتف ليتمكن أي شخص في المنزل من التأكيد. اضغط على اسمك لتأكيد القياس.",
+          "notify_weight_max": "أرسل الإشعار لهذا المستخدم فقط إذا كان الوزن المقاس أقل من هذه القيمة أو مساويًا لها. اتركه فارغًا للإشعار دائمًا.",
+          "notify_weight_min": "أرسل الإشعار لهذا المستخدم فقط إذا كان الوزن المقاس أكبر من هذه القيمة أو مساويًا لها. اتركه فارغًا للإشعار دائمًا.",
+          "weight_max": "الحد الأعلى، غير مشمول في النطاق. إذا كان نطاق المستخدم التالي يبدأ من 65 كغ، فأدخل هنا 64.99 كغ كحد أقصى.",
+          "weight_min": "الحد الأدنى، مشمول في النطاق. يُنسب القياس إلى هذا المستخدم إذا كان وزنه ≥ هذه القيمة."
+        },
+        "title": "تعديل الملف الشخصي"
+      },
+      "sensors": {
+        "data": {
+          "impedance": "مستشعر المعاوقة (تردد أحادي)",
+          "impedance_high": "مستشعر المعاوقة عالي التردد (250 kHz)",
+          "impedance_low": "مستشعر المعاوقة منخفض التردد (50 kHz)",
+          "profile_id_sensor": "مستشعر معرّف الملف الشخصي (معرّف الميزان)",
+          "stabilized": "مستشعر الثبات",
+          "weight": "مستشعر الوزن"
+        },
+        "data_description": {
+          "impedance": "قيمة المعاوقة الواحدة التي يوفرها ميزانك.",
+          "impedance_high": "المعاوقة المقاسة عند 250 kHz (S400).",
+          "impedance_low": "المعاوقة المقاسة عند 50 kHz (S400).",
+          "stabilized": "مستشعر ثنائي (binary_sensor) يوفره الميزان ويشير إلى توفر قياس ثابت."
+        },
+        "title": "تعديل المستشعرات"
+      }
+    }
+  },
+  "selector": {
+    "calculation_mode": {
+      "options": {
+        "science": "علمي — معاوقة أحادية أو مزدوجة",
+        "xiaomi": "Xiaomi — Zepp Life (الإصدار القديم 2017)",
+        "xiaomi_home": "Xiaomi — Xiaomi Home (S400 فقط)"
+      }
+    },
+    "impedance_mode": {
+      "options": {
+        "dual_frequency": "تردد مزدوج S400 (50 kHz + 250 kHz)",
+        "none": "بدون معاوقة",
+        "standard": "تردد أحادي (Xiaomi Gen2، Mi Body Scale 2…)"
+      }
+    },
+    "profile_method": {
+      "options": {
+        "nearest_weight": "أقرب وزن حالي",
+        "none": "بدون — إسناد يدوي",
+        "notification": "إشعار فوري تفاعلي",
+        "profile_id": "معرّف الملف الشخصي (من الميزان / Xiaomi Home)",
+        "weight_range": "نطاق الوزن"
+      }
+    }
+  },
+  "title": "BodyMiScale"
+}
