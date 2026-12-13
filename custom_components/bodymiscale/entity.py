@@ -1,16 +1,33 @@
 """Bodymiscale entity module."""
 
+from typing import Any
+
 from homeassistant.const import CONF_NAME
+from homeassistant.helpers import typing as ha_typing
 from homeassistant.helpers.device_registry import (
     ChildDeviceInfo,
     DeviceEntryType,
     DeviceInfo,
 )
 from homeassistant.helpers.entity import Entity, EntityDescription
-from homeassistant.helpers.typing import UNDEFINED
 
 from .const import DOMAIN, VERSION
 from .metrics import BodyScaleMetricsHandler
+
+
+def _undefined_sentinel() -> Any:
+    """Return Home Assistant's "not set" sentinel.
+
+    It is Undefined since Home Assistant 2026.12 and UNDEFINED before. The
+    old alias still works but logs a deprecation warning until it is removed
+    in 2027.12, so it is only read on HA < 2026.12, where Undefined does not
+    exist yet.
+    """
+    sentinel = getattr(ha_typing, "Undefined", None)
+    return sentinel if sentinel is not None else ha_typing.UNDEFINED
+
+
+_UNDEFINED = _undefined_sentinel()
 
 
 class BodyScaleBaseEntity(Entity):
@@ -40,7 +57,7 @@ class BodyScaleBaseEntity(Entity):
         name = handler.config[CONF_NAME]
         self._attr_unique_id = "_".join([DOMAIN, name, self.entity_description.key])
 
-        if self.entity_description.name is UNDEFINED:
+        if self.entity_description.name is _UNDEFINED:
             # Normal sensor — let HA resolve the name via translation_key
             pass
         else:

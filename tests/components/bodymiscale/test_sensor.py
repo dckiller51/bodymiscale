@@ -257,7 +257,13 @@ async def test_sensor_device_info_name_matches_config(
     sensor.platform = MagicMock()
     sensor.platform.config_entry = mock_config_entry
 
-    assert sensor.device_info["name"] == "Alice"
+    device_info = sensor.device_info
+    assert device_info is not None
+    # A dataclass since Home Assistant 2026.12, a TypedDict before
+    if isinstance(device_info, dict):
+        assert device_info["name"] == "Alice"
+    else:
+        assert device_info.name == "Alice"
 
 
 async def test_sensor_device_info_none_without_platform(
