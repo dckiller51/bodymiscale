@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 <!--next-version-placeholder-->
 
+## 2026.12.2
+
+### ✨ New features
+
+- **Arabic translation**: thanks to [@A-AL-ANAZI](https://github.com/A-AL-ANAZI) in [#518](https://github.com/dckiller51/bodymiscale/pull/518).
+
+### 🧰 Maintenance
+
+- **Deprecation warning at startup on Home Assistant 2026.12**: "The deprecated alias UNDEFINED was used from bodymiscale". Home Assistant 2026.12 renamed its "not set" value from `UNDEFINED` to `Undefined`, and the old name will be removed in 2027.12. Bodymiscale now uses `Undefined`, and still falls back to `UNDEFINED` on Home Assistant versions before 2026.12. Nothing changes for you. Fixes [#516](https://github.com/dckiller51/bodymiscale/issues/516).
+- Tests made compatible with Home Assistant 2026.12, where device information became a dataclass.
+
 ## 2026.12.1
 
 ### 🔧 Bug fixes
