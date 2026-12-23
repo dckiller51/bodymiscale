@@ -26,7 +26,7 @@ dev = [
     "pytest-cov",
     "pytest-homeassistant==2026.12.2",
     "pytest-homeassistant[bluetooth]==2026.12.2",
-    "ruff==0.17.6",
+    "ruff==0.17.8",
 ]
 
 [tool.setuptools.packages.find]
