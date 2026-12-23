@@ -22,7 +22,7 @@ dependencies = ["homeassistant>=2026.9.0b6"]
 dev = [
     "mypy==2.4.1",
     "pre-commit==4.7.0",
-    "pylint==4.1.5",
+    "pylint==4.2.0",
     "pytest-cov",
     "pytest-homeassistant==2026.12.2",
     "pytest-homeassistant[bluetooth]==2026.12.2",
