@@ -5,11 +5,15 @@
   },
   "config": {
     "abort": {
-      "already_configured": "A profile with this name is already configured."
+      "already_configured": "A profile with this name is already configured.",
+      "not_supported": "This Bluetooth device is not supported.",
+      "reauth_successful": "The bindkey was updated."
     },
     "error": {
+      "decryption_failed": "The scale's data cannot be decrypted with this bindkey.",
       "height_limit": "Height is too high (limit: 220 cm).",
       "height_low": "Height is too low (min: 50 cm).",
+      "invalid_bindkey": "The bindkey must be 32 hexadecimal characters.",
       "invalid_date": "Invalid date.",
       "name_already_used": "This name is already used by another profile. Choose a different one.",
       "notify_device_required": "Select at least one mobile device.",
@@ -20,6 +24,7 @@
       "xiaomi_home_requires_dual": "Xiaomi Home is only available in S400 dual-frequency mode.",
       "zepp_life_not_dual": "Zepp Life is for single-frequency scales only. For the S400, choose Scientific or Xiaomi Home."
     },
+    "flow_title": "{name}",
     "step": {
       "modes": {
         "data": {
@@ -56,6 +61,20 @@
           "weight_min": "Lower bound, included in the range. The measurement is assigned to this user if their weight is ≥ this value."
         },
         "title": "Profile settings"
+      },
+      "reauth_confirm": {
+        "data": {
+          "bindkey": "Bindkey"
+        },
+        "description": "The data from {name} can no longer be decrypted. Enter the current bindkey.",
+        "title": "New bindkey required"
+      },
+      "scale": {
+        "data": {
+          "bindkey": "Bindkey"
+        },
+        "description": "Enter the bindkey of the scale (\"BLE KEY\" in Xiaomi Cloud Tokens Extractor). It changes every time the scale is paired again in the Xiaomi Home app.",
+        "title": "Set up {name}"
       },
       "sensors": {
         "data": {
@@ -108,6 +127,7 @@
       "bone_mass": { "name": "Bone mass" },
       "ecw_tbw_ratio": { "name": "ECW/TBW ratio" },
       "extracellular_water": { "name": "Extracellular water" },
+      "heart_rate": { "name": "Heart rate" },
       "impedance": { "name": "Impedance" },
       "impedance_high": { "name": "Impedance (250 kHz)" },
       "impedance_low": { "name": "Impedance (50 kHz)" },

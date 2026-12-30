@@ -20,6 +20,11 @@ CONF_GENDER = "gender"
 CONF_HEIGHT = "height"
 CONF_SCALE = "scale"
 
+# Config entry type: a user profile (no key, default) or a Bluetooth scale
+CONF_ENTRY_TYPE = "entry_type"
+ENTRY_TYPE_SCALE = "scale"
+CONF_BINDKEY = "bindkey"
+
 # ---------------------------------------------------------------------------
 # Profile identification method
 # ---------------------------------------------------------------------------

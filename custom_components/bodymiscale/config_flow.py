@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any, cast
 
 import homeassistant.helpers.config_validation as cv
 import probatio
+from homeassistant.components.bluetooth import (
+    BluetoothServiceInfoBleak,
+    async_last_service_info,
+)
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.const import CONF_NAME
+from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.util import slugify
@@ -22,8 +27,10 @@ from .const import (
     ALGO_XIAOMI,
     ALGO_XIAOMI_HOME,
     CALCULATION_MODE_OPTIONS,
+    CONF_BINDKEY,
     CONF_BIRTHDAY,
     CONF_CALCULATION_MODE,
+    CONF_ENTRY_TYPE,
     CONF_GENDER,
     CONF_HEIGHT,
     CONF_IMPEDANCE_MODE,
@@ -49,6 +56,7 @@ from .const import (
     CONSTRAINT_WEIGHT_MAX,
     CONSTRAINT_WEIGHT_MIN,
     DOMAIN,
+    ENTRY_TYPE_SCALE,
     IMPEDANCE_MODE_DUAL,
     IMPEDANCE_MODE_NONE,
     IMPEDANCE_MODE_OPTIONS,
@@ -61,6 +69,14 @@ from .const import (
     PROFILE_METHOD_WEIGHT,
 )
 from .models import Gender
+from .s800 import (
+    SERVICE_DATA_UUID,
+    DecryptionError,
+    decrypt,
+    has_encrypted_object,
+    is_s800,
+    parse_bindkey,
+)
 from .util import as_device_list
 
 # ---------------------------------------------------------------------------
@@ -507,6 +523,14 @@ class BodyMiScaleFlowHandler(ConfigFlow, domain=DOMAIN):
         """Initialize BodyMiScaleFlowHandler."""
         super().__init__()
         self._data: dict[str, Any] = {}
+        self._address = ""
+        self._scale_title = ""
+
+    @classmethod
+    @callback
+    def async_supports_options_flow(cls, config_entry: ConfigEntry) -> bool:
+        """Only user profiles have options."""
+        return config_entry.data.get(CONF_ENTRY_TYPE) != ENTRY_TYPE_SCALE
 
     @staticmethod
     @callback
@@ -515,6 +539,95 @@ class BodyMiScaleFlowHandler(ConfigFlow, domain=DOMAIN):
     ) -> BodyMiScaleOptionsFlowHandler:
         """Get the options flow for this handler."""
         return BodyMiScaleOptionsFlowHandler(config_entry)
+
+    # ── Bluetooth scale (Mijia S800) ──────────────────────────────────────
+
+    async def async_step_bluetooth(
+        self, discovery_info: BluetoothServiceInfoBleak
+    ) -> ConfigFlowResult:
+        """Handle a discovered Xiaomi device; only the S800 is supported."""
+        if not is_s800(discovery_info.service_data.get(SERVICE_DATA_UUID)):
+            return self.async_abort(reason="not_supported")
+        await self.async_set_unique_id(discovery_info.address)
+        self._abort_if_unique_id_configured()
+
+        self._address = discovery_info.address
+        self._scale_title = f"Mijia S800 {self._address.replace(':', '')[-4:]}"
+        self.context["title_placeholders"] = {"name": self._scale_title}
+        return await self.async_step_scale()
+
+    async def async_step_scale(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the bindkey and create the scale entry."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            bindkey, error = self._check_bindkey(user_input[CONF_BINDKEY])
+            if error is None:
+                return self.async_create_entry(
+                    title=self._scale_title,
+                    data={
+                        CONF_ENTRY_TYPE: ENTRY_TYPE_SCALE,
+                        CONF_ADDRESS: self._address,
+                        CONF_BINDKEY: bindkey,
+                    },
+                )
+            errors[CONF_BINDKEY] = error
+        return self._show_bindkey_form("scale", self._scale_title, errors)
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle a changed bindkey, e.g. after pairing the scale again."""
+        self._address = entry_data[CONF_ADDRESS]
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the new bindkey."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            bindkey, error = self._check_bindkey(user_input[CONF_BINDKEY])
+            if error is None:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_BINDKEY: bindkey}
+                )
+            errors[CONF_BINDKEY] = error
+        return self._show_bindkey_form("reauth_confirm", entry.title, errors)
+
+    def _show_bindkey_form(
+        self, step_id: str, name: str, errors: dict[str, str]
+    ) -> ConfigFlowResult:
+        return self.async_show_form(
+            step_id=step_id,
+            errors=errors,
+            description_placeholders={"name": name},
+            data_schema=cast(
+                Any, probatio.Schema({probatio.Required(CONF_BINDKEY): str})
+            ),
+        )
+
+    def _check_bindkey(self, value: str) -> tuple[str, str | None]:
+        """Return the normalized bindkey and an error key, if any.
+
+        The key is tested on the last frame received. Between weigh-ins the
+        scale sends no encrypted data; the key is then accepted untested.
+        """
+        key = parse_bindkey(value)
+        if key is None:
+            return "", "invalid_bindkey"
+        info = async_last_service_info(self.hass, self._address, connectable=False)
+        data = info.service_data.get(SERVICE_DATA_UUID) if info else None
+        if data is not None and has_encrypted_object(data):
+            try:
+                decrypt(data, key, self._address)
+            except DecryptionError:
+                return "", "decryption_failed"
+            except ValueError:
+                pass  # truncated frame: cannot test the key
+        return key.hex(), None
 
     # ── Step 1: identity (name, birthday, gender) ─────────────────────────
 

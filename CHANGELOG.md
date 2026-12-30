@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 <!--next-version-placeholder-->
 
+## Unreleased
+
+### ✨ New features
+
+- **Xiaomi Mijia S800 (`xiaomi.scales.ms116`) over Bluetooth**: the scale is discovered automatically and only needs its bindkey. It provides sensors for weight, estimated impedance, heart rate and measurement time; weight and impedance can be selected in the user profiles. The raw impedances (12 values) are attributes of the measurement time; their unit is not documented.
+
 ## 2026.12.2
 
 ### ✨ New features
