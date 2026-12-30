@@ -189,7 +189,7 @@ class ScaleWeightSensor(ScaleSensor):
 
 
 class ScaleImpedanceSensor(ScaleSensor):
-    """Estimated hand-to-foot impedance."""
+    """Estimated hand-to-foot impedance, for the S800 calculation mode."""
 
     def _apply(self, update: S800Update) -> bool:
         if (impedance := update.hand_to_foot_impedance) is None:

@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 ### ✨ New features
 
 - **Xiaomi Mijia S800 (`xiaomi.scales.ms116`) over Bluetooth**: the scale is discovered automatically and only needs its bindkey. It provides sensors for weight, estimated impedance, heart rate and measurement time; weight and impedance can be selected in the user profiles. The raw impedances (12 values) are attributes of the measurement time; their unit is not documented.
+- **S800 calculation mode (experimental)**: body fat, lean mass, muscle, water and bone from the scale's estimated hand-to-foot impedance. Adjusted to the Xiaomi Home app on two weigh-ins of one man; not confirmed for other people. For women it is not adjusted and probably shows too little body fat.
 
 ## 2026.12.2
 

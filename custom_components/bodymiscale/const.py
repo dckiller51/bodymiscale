@@ -98,7 +98,10 @@ CONF_CALCULATION_MODE = "calculation_mode"
 ALGO_XIAOMI = "xiaomi"
 ALGO_SCIENCE = "science"
 ALGO_XIAOMI_HOME = "xiaomi_home"
-CALCULATION_MODE_OPTIONS = [ALGO_XIAOMI, ALGO_SCIENCE, ALGO_XIAOMI_HOME]
+ALGO_S800 = "s800"  # experimental, single impedance from the S800 sensor
+CALCULATION_MODE_OPTIONS = [ALGO_XIAOMI, ALGO_SCIENCE, ALGO_XIAOMI_HOME, ALGO_S800]
+# Modes that share the scientific formulas where they have none of their own
+SCIENCE_MODES = (ALGO_SCIENCE, ALGO_S800)
 
 # Impedance mode
 # none          : non-impedance scale (Xiaomi Gen1)

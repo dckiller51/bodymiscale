@@ -24,6 +24,7 @@ from homeassistant.helpers import selector
 from homeassistant.util import slugify
 
 from .const import (
+    ALGO_S800,
     ALGO_XIAOMI,
     ALGO_XIAOMI_HOME,
     CALCULATION_MODE_OPTIONS,
@@ -435,7 +436,8 @@ def _validate_calculation_mode(user_input: dict, errors: dict) -> None:
     """Match the calculation mode with the scale.
 
     Xiaomi Home (S400 firmware) needs dual frequency; Zepp Life (Mi Scale)
-    is single frequency only. Scientific works with both.
+    is single frequency only; S800 needs its single impedance sensor.
+    Scientific works with both.
     """
     mode = user_input.get(CONF_CALCULATION_MODE)
     dual = user_input.get(CONF_IMPEDANCE_MODE) == IMPEDANCE_MODE_DUAL
@@ -443,6 +445,10 @@ def _validate_calculation_mode(user_input: dict, errors: dict) -> None:
         errors[CONF_CALCULATION_MODE] = "xiaomi_home_requires_dual"
     elif mode == ALGO_XIAOMI and dual:
         errors[CONF_CALCULATION_MODE] = "zepp_life_not_dual"
+    elif mode == ALGO_S800 and (
+        user_input.get(CONF_IMPEDANCE_MODE) != IMPEDANCE_MODE_STANDARD
+    ):
+        errors[CONF_CALCULATION_MODE] = "s800_requires_standard"
 
 
 def _validate_notify(user_input: dict, errors: dict) -> None:

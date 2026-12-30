@@ -17,6 +17,7 @@
       "invalid_date": "Invalid date.",
       "name_already_used": "This name is already used by another profile. Choose a different one.",
       "notify_device_required": "Select at least one mobile device.",
+      "s800_requires_standard": "S800 needs the impedance mode for a single frequency.",
       "weight_limit": "Weight is too high (limit: 200 kg).",
       "weight_low": "Weight is too low (min: 10 kg).",
       "weight_range_invalid": "Minimum weight must be strictly less than maximum weight.",
@@ -239,6 +240,7 @@
       "height_limit": "Height is too high (limit: 220 cm).",
       "height_low": "Height is too low (min: 50 cm).",
       "notify_device_required": "Select at least one mobile device.",
+      "s800_requires_standard": "S800 needs the impedance mode for a single frequency.",
       "weight_limit": "Weight is too high (limit: 200 kg).",
       "weight_low": "Weight is too low (min: 10 kg).",
       "weight_range_invalid": "Minimum weight must be strictly less than maximum weight.",
@@ -305,6 +307,7 @@
   "selector": {
     "calculation_mode": {
       "options": {
+        "s800": "Xiaomi — S800 (experimental)",
         "science": "Scientific — single or dual impedance",
         "xiaomi": "Xiaomi — Zepp Life (Legacy 2017)",
         "xiaomi_home": "Xiaomi — Xiaomi Home (S400 only)"
