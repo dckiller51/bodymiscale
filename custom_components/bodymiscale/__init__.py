@@ -57,6 +57,7 @@ from .entity import BodyScaleBaseEntity
 from .metrics import BodyScaleMetricsHandler
 from .models import Metric
 from .profile import NotificationCoordinator, NotificationFilter
+from .scale import ScaleReceiver, is_scale_entry
 from .util import as_device_list, get_age, get_bmi_label, get_ideal_weight
 
 _LOGGER = logging.getLogger(__name__)
@@ -87,6 +88,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up bodymiscale from a config entry."""
     if not is_ha_supported():
         return False
+
+    if is_scale_entry(entry):
+        receiver = ScaleReceiver(hass, entry)
+        entry.runtime_data = receiver
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        receiver.async_start()
+        return True
 
     if hass.data.get(DOMAIN) is None:
         hass.data[DOMAIN] = {
@@ -137,7 +145,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok: bool = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
-    if unload_ok:
+    if unload_ok and not is_scale_entry(entry):
         handler: BodyScaleMetricsHandler = hass.data[DOMAIN][HANDLERS].pop(
             entry.entry_id
         )

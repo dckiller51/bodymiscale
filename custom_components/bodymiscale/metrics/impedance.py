@@ -49,7 +49,7 @@ from typing import Any
 from homeassistant.helpers.typing import StateType
 
 from ..const import (
-    ALGO_SCIENCE,
+    ALGO_S800,
     ALGO_XIAOMI,
     ALGO_XIAOMI_HOME,
     CONF_CALCULATION_MODE,
@@ -58,6 +58,7 @@ from ..const import (
     CONF_IMPEDANCE_MODE,
     CONF_SCALE,
     IMPEDANCE_MODE_DUAL,
+    SCIENCE_MODES,
 )
 from ..models import Gender, Metric
 from ..util import (
@@ -66,7 +67,7 @@ from ..util import (
     get_metabolic_age_clamped,
     to_float,
 )
-from . import xiaomi_home
+from . import s800, xiaomi_home
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Helper : effective impedance according to hardware mode
@@ -101,6 +102,11 @@ def xiaomi_home_inputs(
 def is_xiaomi_home(config: Mapping[str, Any]) -> bool:
     """Return True for the Xiaomi Home (S400 firmware) calculation mode."""
     return _is_dual(config) and config.get(CONF_CALCULATION_MODE) == ALGO_XIAOMI_HOME
+
+
+def is_s800(config: Mapping[str, Any]) -> bool:
+    """Return True for the experimental S800 calculation mode."""
+    return not _is_dual(config) and config.get(CONF_CALCULATION_MODE) == ALGO_S800
 
 
 def _get_z_lf(metrics: Mapping[Metric, StateType | datetime]) -> float:
@@ -189,6 +195,9 @@ def get_lbm(
     if h <= 0 or w <= 0 or z <= 0 or gender is None:
         return 0.0
 
+    if is_s800(config):
+        return s800.lean_body_mass(gender, h, w, z)
+
     lbm = (
         (h * 9.058 / 100.0) * (h / 100.0) + w * 0.32 + 12.226 - z * 0.0068 - a * 0.0542
     )
@@ -199,7 +208,7 @@ def get_lbm(
     # (Heymsfield 2005). Xiaomi Legacy compensates via `adjust` in
     # get_fat_percentage; Science/S400 use Siri 1956 directly and therefore
     # require the correction here.
-    if gender == Gender.FEMALE and (_is_dual(config) or mode == ALGO_SCIENCE):
+    if gender == Gender.FEMALE and (_is_dual(config) or mode in SCIENCE_MODES):
         lbm *= 0.84
 
     return float(min(lbm, w * 0.98))
@@ -228,7 +237,7 @@ def get_fat_percentage(
     if w <= 0 or lbm <= 0:
         return 0.0
 
-    if _is_dual(config) or mode == ALGO_SCIENCE:
+    if _is_dual(config) or mode in SCIENCE_MODES:
         fat_pct = (w - lbm) / w * 100.0
         # Essential fat limits: biological floor to prevent absurd values
         # if sensors glitch or LBM formula drifts (Heymsfield 2005)
@@ -284,9 +293,12 @@ def get_water_percentage(
     fat_pct = to_float(metrics.get(Metric.FAT_PERCENTAGE))
     mode = config.get(CONF_CALCULATION_MODE, ALGO_XIAOMI)
 
+    if is_s800(config):
+        return clamp_water_percentage((100.0 - fat_pct) * s800.WATER_OF_LEAN)
+
     # 1. S400 MODE (Dual Frequency) — display Pace, Deurenberg used for liters only
     # 2. SCIENCE MODE (Pace constant 0.73)
-    if _is_dual(config) or mode == ALGO_SCIENCE:
+    if _is_dual(config) or mode in SCIENCE_MODES:
         water_pct = (100.0 - fat_pct) * 0.73
         return clamp_water_percentage(water_pct)
 
@@ -503,6 +515,9 @@ def get_bone_mass(
     lbm = to_float(metrics.get(Metric.LBM))
     gender = config.get(CONF_GENDER)
 
+    if is_s800(config):
+        return check_value_constraints(lbm * s800.BONE_OF_LEAN, 0.5, 8)
+
     base = 0.245691014 if gender == Gender.FEMALE else 0.18016894
     bone_mass = (base - (lbm * 0.05158)) * -1
 
@@ -651,7 +666,7 @@ def get_protein_percentage(
     if w <= 0 or lbm <= 0:
         return 0.0
 
-    if _is_dual(config) or mode == ALGO_SCIENCE:
+    if _is_dual(config) or mode in SCIENCE_MODES:
         # Approach for S400 and SCIENCE: Protein as a stable fraction of FFM
         # Wang et al. (1999) - Protein mass is ~19.5% of Lean Body Mass
         protein_pct = (lbm * 0.195 / w) * 100.0

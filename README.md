@@ -58,6 +58,8 @@ Before installing Bodymiscale, ensure you have the following:
 
    If you prefer the traditional approach or need data persistence across restarts, an `input_number` entity remains a robust alternative: its value survives a Home Assistant restart, ensuring Bodymiscale always initialises with a valid weight.
 
+   > **Xiaomi Mijia S800:** Bodymiscale can read this scale directly over Bluetooth. Step on it, open the discovered device in **Settings → Devices & services** and enter its bindkey. Then add your profile and select the scale's weight sensor. For body composition, choose the calculation method **Xiaomi — S800 (experimental)**, the single-frequency impedance mode and the scale's impedance sensor. Home Assistant needs a Bluetooth adapter or an ESPHome Bluetooth proxy near the scale.
+
 2. **Home Assistant installed.**
 
 **(Optional) Impedance sensor:**

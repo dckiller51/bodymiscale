@@ -51,6 +51,7 @@ from .const import (
 from .entity import BodyScaleBaseEntity
 from .metrics import BodyScaleMetricsHandler
 from .models import Metric
+from .scale import create_scale_sensors, is_scale_entry
 from .util import get_bmi_label, get_ideal_weight
 
 _LOGGER = logging.getLogger(__name__)
@@ -357,6 +358,10 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add entities for passed config_entry in HA."""
+    if is_scale_entry(config_entry):
+        async_add_entities(create_scale_sensors(config_entry))
+        return
+
     handler: BodyScaleMetricsHandler = hass.data[DOMAIN][HANDLERS][
         config_entry.entry_id
     ]

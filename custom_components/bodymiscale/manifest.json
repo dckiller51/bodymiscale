@@ -1,12 +1,19 @@
 {
   "domain": "bodymiscale",
   "name": "BodyMiScale",
+  "bluetooth": [
+    {
+      "connectable": false,
+      "service_data_uuid": "0000fe95-0000-1000-8000-00805f9b34fb"
+    }
+  ],
   "categories": ["health_wellbeing"],
   "codeowners": [
     "@dckiller51",
     "@edenhaus"
   ],
   "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
   "documentation": "https://github.com/dckiller51/bodymiscale",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/dckiller51/bodymiscale/issues",

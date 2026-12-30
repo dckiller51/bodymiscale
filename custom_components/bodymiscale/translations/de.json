@@ -5,14 +5,19 @@
   },
   "config": {
     "abort": {
-      "already_configured": "Ein Profil mit diesem Namen ist bereits konfiguriert."
+      "already_configured": "Ein Profil mit diesem Namen ist bereits konfiguriert.",
+      "not_supported": "Dieses Bluetooth-Gerät wird nicht unterstützt.",
+      "reauth_successful": "Der Bindkey wurde aktualisiert."
     },
     "error": {
+      "decryption_failed": "Die Daten der Waage lassen sich mit diesem Bindkey nicht entschlüsseln.",
       "height_limit": "Körpergröße zu hoch (Maximum: 220 cm).",
       "height_low": "Körpergröße zu niedrig (Minimum: 50 cm).",
+      "invalid_bindkey": "Der Bindkey muss aus 32 Hexadezimalzeichen bestehen.",
       "invalid_date": "Ungültiges Datum.",
       "name_already_used": "Dieser Name wird bereits von einem anderen Profil verwendet. Bitte wählen Sie einen anderen.",
       "notify_device_required": "Wählen Sie mindestens ein Mobilgerät aus.",
+      "s800_requires_standard": "S800 benötigt den Impedanz-Modus Einzelfrequenz.",
       "weight_limit": "Gewicht zu hoch (Maximum: 200 kg).",
       "weight_low": "Gewicht zu niedrig (Minimum: 10 kg).",
       "weight_range_invalid": "Das Mindestgewicht muss strikt unter dem Maximalgewicht liegen.",
@@ -20,6 +25,7 @@
       "xiaomi_home_requires_dual": "Xiaomi Home ist nur im S400 Dual-Frequenz-Modus verfügbar.",
       "zepp_life_not_dual": "Zepp Life ist nur für Einzelfrequenz-Waagen. Wählen Sie für die S400 Wissenschaftlich oder Xiaomi Home."
     },
+    "flow_title": "{name}",
     "step": {
       "modes": {
         "data": {
@@ -56,6 +62,20 @@
           "weight_min": "Untere Grenze, im Bereich eingeschlossen. Die Messung wird diesem Benutzer zugewiesen, wenn sein Gewicht ≥ diesem Wert ist."
         },
         "title": "Profileinstellungen"
+      },
+      "reauth_confirm": {
+        "data": {
+          "bindkey": "Bindkey"
+        },
+        "description": "Die Daten von {name} lassen sich nicht mehr entschlüsseln. Gib den aktuellen Bindkey ein.",
+        "title": "Neuer Bindkey nötig"
+      },
+      "scale": {
+        "data": {
+          "bindkey": "Bindkey"
+        },
+        "description": "Gib den Bindkey der Waage ein („BLE KEY“ im Xiaomi Cloud Tokens Extractor). Er ändert sich bei jedem neuen Koppeln in der Xiaomi-Home-App.",
+        "title": "{name} einrichten"
       },
       "sensors": {
         "data": {
@@ -108,6 +128,7 @@
       "bone_mass": { "name": "Knochenmasse" },
       "ecw_tbw_ratio": { "name": "ECW/TBW-Verhältnis" },
       "extracellular_water": { "name": "Extrazelluläres Wasser" },
+      "heart_rate": { "name": "Puls" },
       "impedance": { "name": "Impedanz" },
       "impedance_high": { "name": "Impedanz (250 kHz)" },
       "impedance_low": { "name": "Impedanz (50 kHz)" },
@@ -219,6 +240,7 @@
       "height_limit": "Körpergröße zu hoch (Maximum: 220 cm).",
       "height_low": "Körpergröße zu niedrig (Minimum: 50 cm).",
       "notify_device_required": "Wählen Sie mindestens ein Mobilgerät aus.",
+      "s800_requires_standard": "S800 benötigt den Impedanz-Modus Einzelfrequenz.",
       "weight_limit": "Gewicht zu hoch (Maximum: 200 kg).",
       "weight_low": "Gewicht zu niedrig (Minimum: 10 kg).",
       "weight_range_invalid": "Das Mindestgewicht muss strikt unter dem Maximalgewicht liegen.",
@@ -285,6 +307,7 @@
   "selector": {
     "calculation_mode": {
       "options": {
+        "s800": "Xiaomi — S800 (experimentell)",
         "science": "Wissenschaftlich — Einzel- oder Doppelimpedanz",
         "xiaomi": "Xiaomi — Zepp Life (Legacy 2017)",
         "xiaomi_home": "Xiaomi — Xiaomi Home (nur S400)"

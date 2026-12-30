@@ -20,6 +20,11 @@ CONF_GENDER = "gender"
 CONF_HEIGHT = "height"
 CONF_SCALE = "scale"
 
+# Config entry type: a user profile (no key, default) or a Bluetooth scale
+CONF_ENTRY_TYPE = "entry_type"
+ENTRY_TYPE_SCALE = "scale"
+CONF_BINDKEY = "bindkey"
+
 # ---------------------------------------------------------------------------
 # Profile identification method
 # ---------------------------------------------------------------------------
@@ -93,7 +98,10 @@ CONF_CALCULATION_MODE = "calculation_mode"
 ALGO_XIAOMI = "xiaomi"
 ALGO_SCIENCE = "science"
 ALGO_XIAOMI_HOME = "xiaomi_home"
-CALCULATION_MODE_OPTIONS = [ALGO_XIAOMI, ALGO_SCIENCE, ALGO_XIAOMI_HOME]
+ALGO_S800 = "s800"  # experimental, single impedance from the S800 sensor
+CALCULATION_MODE_OPTIONS = [ALGO_XIAOMI, ALGO_SCIENCE, ALGO_XIAOMI_HOME, ALGO_S800]
+# Modes that share the scientific formulas where they have none of their own
+SCIENCE_MODES = (ALGO_SCIENCE, ALGO_S800)
 
 # Impedance mode
 # none          : non-impedance scale (Xiaomi Gen1)

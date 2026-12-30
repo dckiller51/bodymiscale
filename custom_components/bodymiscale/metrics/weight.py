@@ -28,13 +28,13 @@ from typing import Any
 from homeassistant.helpers.typing import StateType
 
 from ..const import (
-    ALGO_SCIENCE,
     ALGO_XIAOMI,
     CONF_CALCULATION_MODE,
     CONF_GENDER,
     CONF_HEIGHT,
     CONF_IMPEDANCE_MODE,
     IMPEDANCE_MODE_DUAL,
+    SCIENCE_MODES,
 )
 from ..models import Gender, Metric
 from ..util import check_value_constraints, get_bmr_schofield, to_float
@@ -85,7 +85,7 @@ def get_bmr(
         bmr = 370 + 21.6 * lbm if lbm > 0 else get_bmr_schofield(w, a, gender)
 
     # 2. SCIENCE MODE : Schofield (WHO Standard)
-    elif mode == ALGO_SCIENCE:
+    elif mode in SCIENCE_MODES:
         bmr = get_bmr_schofield(w, a, gender)
 
     # 3. XIAOMI MODE : Exact Zepp Life formula
