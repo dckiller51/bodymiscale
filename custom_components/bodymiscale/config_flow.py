@@ -30,6 +30,7 @@ from .const import (
     CONF_INITIAL_WEIGHT,
     CONF_NEAREST_TOLERANCE,
     CONF_NOTIFY_DEVICE_ID,
+    CONF_NOTIFY_PERSON,
     CONF_NOTIFY_WEIGHT_MAX,
     CONF_NOTIFY_WEIGHT_MIN,
     CONF_PROFILE_ID,
@@ -340,6 +341,12 @@ def _get_profile_schema(
                         unit_of_measurement="kg",
                     )
                 ),
+                probatio.Optional(
+                    CONF_NOTIFY_PERSON,
+                    description={"suggested_value": defaults.get(CONF_NOTIFY_PERSON)},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=["person", "device_tracker"])
+                ),
             }
         )
 
@@ -457,6 +464,22 @@ def _validate_notify(user_input: dict, errors: dict) -> None:
         errors["base"] = "weight_range_invalid"
 
 
+# Optional fields of the notification method: a field left empty is absent
+# from user_input and must be removed from the stored data.
+_NOTIFY_OPTIONAL_KEYS = (
+    CONF_NOTIFY_WEIGHT_MIN,
+    CONF_NOTIFY_WEIGHT_MAX,
+    CONF_NOTIFY_PERSON,
+)
+
+
+def _drop_cleared_notify_options(data: dict, user_input: dict) -> None:
+    """Remove the optional notification fields the user cleared."""
+    for key in _NOTIFY_OPTIONAL_KEYS:
+        if key not in user_input:
+            data.pop(key, None)
+
+
 # Keys that belong exclusively to each profile method.
 _METHOD_KEYS: dict[str, list[str]] = {
     PROFILE_METHOD_ID: [CONF_SENSOR_PROFILE_ID, CONF_PROFILE_ID],
@@ -466,6 +489,7 @@ _METHOD_KEYS: dict[str, list[str]] = {
         CONF_NOTIFY_DEVICE_ID,
         CONF_NOTIFY_WEIGHT_MIN,
         CONF_NOTIFY_WEIGHT_MAX,
+        CONF_NOTIFY_PERSON,
     ],
     PROFILE_METHOD_NONE: [],
 }
@@ -638,10 +662,7 @@ class BodyMiScaleFlowHandler(ConfigFlow, domain=DOMAIN):
             if not errors:
                 self._data.update(user_input)
                 if method == PROFILE_METHOD_NOTIFY:
-                    if CONF_NOTIFY_WEIGHT_MIN not in user_input:
-                        self._data.pop(CONF_NOTIFY_WEIGHT_MIN, None)
-                    if CONF_NOTIFY_WEIGHT_MAX not in user_input:
-                        self._data.pop(CONF_NOTIFY_WEIGHT_MAX, None)
+                    _drop_cleared_notify_options(self._data, user_input)
 
                 return self._create_entry()
 
@@ -768,10 +789,7 @@ class BodyMiScaleOptionsFlowHandler(OptionsFlow):
             if not errors:
                 self._data.update(user_input)
                 if method == PROFILE_METHOD_NOTIFY:
-                    if CONF_NOTIFY_WEIGHT_MIN not in user_input:
-                        self._data.pop(CONF_NOTIFY_WEIGHT_MIN, None)
-                    if CONF_NOTIFY_WEIGHT_MAX not in user_input:
-                        self._data.pop(CONF_NOTIFY_WEIGHT_MAX, None)
+                    _drop_cleared_notify_options(self._data, user_input)
 
                 self.hass.config_entries.async_update_entry(
                     self._config_entry, data=self._data

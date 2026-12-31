@@ -24,16 +24,22 @@ import os
 import time
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
-from homeassistant.const import CONF_NAME
+from homeassistant.const import (
+    CONF_NAME,
+    STATE_HOME,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import slugify
 
 from .const import (
     CONF_NEAREST_TOLERANCE,
+    CONF_NOTIFY_PERSON,
     CONF_NOTIFY_WEIGHT_MAX,
     CONF_NOTIFY_WEIGHT_MIN,
     CONF_PROFILE_ID,
@@ -423,6 +429,7 @@ class NotificationCoordinator:
 
         # Group by device so users on the same phone share one notification.
         by_device: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        candidates: list[tuple[str, str, list[str], Mapping[str, Any]]] = []
         for entry_id, (name, _, device_ids, _handler) in self._entries.items():
             # Weight pre-filter — if configured, only include if within the range.
             entry_config = _handler.config
@@ -442,6 +449,18 @@ class NotificationCoordinator:
                     w_max,
                 )
                 continue
+            candidates.append((entry_id, name, device_ids, entry_config))
+
+        # Presence filter — only offer the profiles of people who are home.
+        present = [c for c in candidates if self._is_home(c[0], c[1], c[3])]
+        if candidates and not present:
+            # Nobody linked is home (e.g. a tracking delay): notify everyone
+            # rather than lose the measurement.
+            _LOGGER.debug(
+                "NotificationCoordinator: nobody is home — notifying all users"
+            )
+            present = candidates
+        for entry_id, name, device_ids, _ in present:
             for device_id in device_ids:
                 by_device[device_id].append((entry_id, name))
 
@@ -500,6 +519,30 @@ class NotificationCoordinator:
                 service_name,
                 [a["title"] for a in actions],
             )
+
+    def _is_home(self, entry_id: str, name: str, config: Mapping[str, Any]) -> bool:
+        """Return False only if the profile's linked person is known to be away.
+
+        No linked person, an entity that does not exist, and an unknown or
+        unavailable state all count as home, so a measurement is never lost
+        because of tracking.
+        """
+        entity_id = config.get(CONF_NOTIFY_PERSON)
+        if not entity_id:
+            return True
+        state = self._hass.states.get(entity_id)
+        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            return True
+        if state.state == STATE_HOME:
+            return True
+        _LOGGER.debug(
+            "NotificationCoordinator: '%s' (%s) excluded — %s is %s",
+            name,
+            entry_id,
+            entity_id,
+            state.state,
+        )
+        return False
 
     async def _resolve_notify_service(self, device_id: str) -> str | None:
         """Return the notify service name for a mobile_app device_id.

@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.bodymiscale.const import (
     CONF_NEAREST_TOLERANCE,
+    CONF_NOTIFY_PERSON,
     CONF_NOTIFY_WEIGHT_MAX,
     CONF_NOTIFY_WEIGHT_MIN,
     DOMAIN,
@@ -931,3 +932,168 @@ def test_notification_filter_reset() -> None:
     notify_filter.confirm()
     notify_filter.reset()
     assert notify_filter.is_confirmed() is False
+
+
+# ===========================================================================
+# async_notify — only notify people who are home
+# ===========================================================================
+
+
+async def _notify_presence(
+    hass: HomeAssistant, people: dict[str, str | None], weight: float = 70.0
+) -> dict[str, list[str]]:
+    """Notify Alice, Bob and Carol, each on their own phone.
+
+    *people* maps a user to the state of their linked person (None: no
+    person linked, "missing": a person entity that does not exist). Returns
+    the users offered on each notify service.
+    """
+    coord = _make_coordinator(hass)
+    for name, state in people.items():
+        config: dict = {}
+        if state is not None:
+            entity_id = f"person.{name.lower()}"
+            config[CONF_NOTIFY_PERSON] = entity_id
+            if state != "missing":
+                hass.states.async_set(entity_id, state)
+        coord.register(
+            f"e_{name}",
+            name,
+            _make_filter(),
+            f"device_{name}",
+            _make_handler_mock(config=config),
+        )
+
+    async def mock_resolve(device_id: str) -> str:
+        return f"mobile_app_{device_id}"
+
+    with (
+        patch.object(coord, "_resolve_notify_service", new=mock_resolve),
+        patch(
+            "homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock
+        ) as mock_call,
+    ):
+        await coord.async_notify(weight)
+    coord.unload()
+    return {
+        call.args[1]: [a["title"] for a in call.args[2]["data"]["actions"]]
+        for call in mock_call.call_args_list
+    }
+
+
+async def test_async_notify_skips_person_away(hass: HomeAssistant) -> None:
+    """Only the users whose person is home are notified."""
+    sent = await _notify_presence(
+        hass, {"Alice": "home", "Bob": "home", "Carol": "not_home"}
+    )
+    assert sent == {
+        "mobile_app_device_Alice": ["Alice"],
+        "mobile_app_device_Bob": ["Bob"],
+    }
+
+
+async def test_async_notify_other_zone_is_away(hass: HomeAssistant) -> None:
+    """A person in another zone is not home."""
+    sent = await _notify_presence(hass, {"Alice": "home", "Carol": "Work"})
+    assert list(sent) == ["mobile_app_device_Alice"]
+
+
+@pytest.mark.parametrize("state", ["unknown", "unavailable", "missing"])
+async def test_async_notify_unknown_presence_counts_as_home(
+    hass: HomeAssistant, state: str
+) -> None:
+    """An unknown, unavailable or missing person entity counts as home."""
+    sent = await _notify_presence(hass, {"Alice": "home", "Carol": state})
+    assert set(sent) == {"mobile_app_device_Alice", "mobile_app_device_Carol"}
+
+
+async def test_async_notify_without_person_always_notified(
+    hass: HomeAssistant,
+) -> None:
+    """A user with no linked person is notified as before."""
+    sent = await _notify_presence(hass, {"Alice": "not_home", "Bob": None})
+    assert list(sent) == ["mobile_app_device_Bob"]
+
+
+async def test_async_notify_nobody_home_notifies_everyone(
+    hass: HomeAssistant,
+) -> None:
+    """If nobody linked is home, everyone is notified so the weigh-in isn't lost."""
+    sent = await _notify_presence(
+        hass, {"Alice": "not_home", "Bob": "not_home", "Carol": "not_home"}
+    )
+    assert len(sent) == 3
+
+
+async def test_async_notify_presence_on_a_shared_phone(hass: HomeAssistant) -> None:
+    """On a shared phone, only the button of the person away disappears."""
+    coord = _make_coordinator(hass)
+    hass.states.async_set("person.child", "not_home")
+    coord.register(
+        "e1", "Parent", _make_filter(), "device_shared", _make_handler_mock(config={})
+    )
+    coord.register(
+        "e2",
+        "Child",
+        _make_filter(),
+        "device_shared",
+        _make_handler_mock(config={CONF_NOTIFY_PERSON: "person.child"}),
+    )
+    with (
+        patch.object(
+            coord,
+            "_resolve_notify_service",
+            new=AsyncMock(return_value="mobile_app_shared"),
+        ),
+        patch(
+            "homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock
+        ) as mock_call,
+    ):
+        await coord.async_notify(70.0)
+
+    titles = [a["title"] for a in mock_call.call_args[0][2]["data"]["actions"]]
+    assert titles == ["Parent"]
+    coord.unload()
+
+
+async def test_async_notify_weight_filter_applies_before_presence(
+    hass: HomeAssistant,
+) -> None:
+    """Nobody home falls back to the users who passed the weight filter only."""
+    coord = _make_coordinator(hass)
+    hass.states.async_set("person.alice", "not_home")
+    hass.states.async_set("person.bob", "not_home")
+    coord.register(
+        "e1",
+        "Alice",
+        _make_filter(),
+        "device_alice",
+        _make_handler_mock(config={CONF_NOTIFY_PERSON: "person.alice"}),
+    )
+    coord.register(
+        "e2",
+        "Bob",
+        _make_filter(),
+        "device_bob",
+        _make_handler_mock(
+            config={
+                CONF_NOTIFY_PERSON: "person.bob",
+                CONF_NOTIFY_WEIGHT_MIN: 20.0,
+                CONF_NOTIFY_WEIGHT_MAX: 40.0,
+            }
+        ),
+    )
+
+    async def mock_resolve(device_id: str) -> str:
+        return f"mobile_app_{device_id}"
+
+    with (
+        patch.object(coord, "_resolve_notify_service", new=mock_resolve),
+        patch(
+            "homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock
+        ) as mock_call,
+    ):
+        await coord.async_notify(70.0)
+
+    assert [c.args[1] for c in mock_call.call_args_list] == ["mobile_app_device_alice"]
+    coord.unload()
