@@ -560,7 +560,12 @@ class NotificationCoordinator:
         exact service name is accepted, so a phone can never be matched to
         another user's notify service.
         """
-        device = dr.async_get(self._hass).async_get(device_id)
+        # A device belongs to a single config entry since Home Assistant
+        # 2026.9: this helper returns the Companion App's entry and also
+        # resolves device ids stored before that change.
+        device, entry = dr.async_get_device_and_config_entry_for_domain(
+            self._hass, device_id, domain="mobile_app"
+        )
         if device is None:
             _LOGGER.warning(
                 "NotificationCoordinator: device_id=%s not found in registry",
@@ -569,12 +574,8 @@ class NotificationCoordinator:
             return None
 
         names: list[str] = []
-        for entry_id in device.config_entries:
-            entry = self._hass.config_entries.async_get_entry(entry_id)
-            if entry is not None and entry.domain == "mobile_app":
-                registered = entry.data.get("device_name")
-                if registered:
-                    names.append(registered)
+        if entry is not None and (registered := entry.data.get("device_name")):
+            names.append(registered)
         if device.name:
             names.append(device.name)
 
