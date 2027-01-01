@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 <!--next-version-placeholder-->
 
+## 2027.1.1
+
+### 🧰 Maintenance
+
+- **Deprecation warning with notification profiles**: "custom integration 'bodymiscale' accesses `DeviceEntry.config_entries`, which is deprecated". Since Home Assistant 2026.9, a device belongs to a single config entry, and the old attribute stops working in Home Assistant 2027.10. Bodymiscale now finds a phone's Companion App entry with Home Assistant's own helper, which also handles device ids stored before that change. Nothing changes for you. Fixes [#532](https://github.com/dckiller51/bodymiscale/issues/532).
+
 ## 2027.1.0
 
 ### ✨ New features
