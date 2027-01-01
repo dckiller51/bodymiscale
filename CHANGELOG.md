@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 <!--next-version-placeholder-->
 
+## 2027.1.0
+
+### ✨ New features
+
+- **Notifications only for people at home**: with the interactive push notification method, each profile can now be linked to a person (or a `device_tracker`). That user is then only offered in the notification while the person is home, so household members who are away no longer get it. A person in another zone counts as away; an unknown or unavailable state counts as home; if none of the linked people is home, everyone is notified so the measurement isn't lost. Without a linked person, nothing changes. On a phone shared by several profiles, only the button of the person away disappears. Set it in the profile options.
+
 ## 2026.12.2
 
 ### ✨ New features

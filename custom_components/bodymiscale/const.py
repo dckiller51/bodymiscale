@@ -5,7 +5,7 @@ from homeassistant.const import Platform
 MIN_REQUIRED_HA_VERSION = "2026.9.0"
 NAME = "BodyMiScale"
 DOMAIN = "bodymiscale"
-VERSION = "2026.12.2"
+VERSION = "2027.1.0"
 ISSUE_URL = "https://github.com/dckiller51/bodymiscale/issues"
 
 # System keys for hass.data[DOMAIN]
@@ -61,6 +61,9 @@ CONF_NOTIFY_DEVICE_ID = "notify_device_id"
 CONF_NOTIFY_SERVICE = "notify_service"
 CONF_NOTIFY_WEIGHT_MIN = "notify_weight_min"
 CONF_NOTIFY_WEIGHT_MAX = "notify_weight_max"
+# Optional person (or device_tracker) of the profile: when set, the profile is
+# only offered in the notification while that person is home.
+CONF_NOTIFY_PERSON = "notify_person"
 PENDING_MEASUREMENT_TIMEOUT = 300
 
 # Every notification profile asks the coordinator to notify for the same

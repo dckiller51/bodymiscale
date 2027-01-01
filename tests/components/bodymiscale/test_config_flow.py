@@ -18,6 +18,7 @@ from custom_components.bodymiscale.const import (
     CONF_INITIAL_WEIGHT,
     CONF_NEAREST_TOLERANCE,
     CONF_NOTIFY_DEVICE_ID,
+    CONF_NOTIFY_PERSON,
     CONF_NOTIFY_WEIGHT_MAX,
     CONF_NOTIFY_WEIGHT_MIN,
     CONF_PROFILE_ID,
@@ -1218,6 +1219,74 @@ async def test_options_flow_clearing_notify_weight_bounds_removes_them(
     assert CONF_NOTIFY_WEIGHT_MAX not in entry.data
     assert CONF_NOTIFY_WEIGHT_MIN not in entry.options
     assert CONF_NOTIFY_WEIGHT_MAX not in entry.options
+
+
+async def test_flow_profile_notify_stores_person(hass: HomeAssistant) -> None:
+    """The optional person of a notification profile is stored."""
+    hass.states.async_set("person.alice", "home")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_STEP
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_HEIGHT: 165.0,
+            CONF_CALCULATION_MODE: "xiaomi",
+            CONF_IMPEDANCE_MODE: IMPEDANCE_MODE_NONE,
+            CONF_PROFILE_METHOD: PROFILE_METHOD_NOTIFY,
+        },
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], SENSORS_STEP_NONE
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_NOTIFY_DEVICE_ID: ["device_abc"], CONF_NOTIFY_PERSON: "person.alice"},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_NOTIFY_PERSON] == "person.alice"
+
+
+async def test_options_flow_clearing_notify_person_removes_it(
+    hass: HomeAssistant,
+) -> None:
+    """Clearing the person in the options removes the presence filter."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Alice",
+        unique_id="alice_notify_person",
+        data={
+            "name": "Alice",
+            CONF_BIRTHDAY: "1990-01-15",
+            CONF_GENDER: Gender.FEMALE,
+            CONF_HEIGHT: 165.0,
+            CONF_CALCULATION_MODE: "xiaomi",
+            CONF_IMPEDANCE_MODE: IMPEDANCE_MODE_NONE,
+            CONF_PROFILE_METHOD: PROFILE_METHOD_NOTIFY,
+            CONF_SENSOR_WEIGHT: "sensor.weight",
+            CONF_NOTIFY_DEVICE_ID: "device_abc",
+            CONF_NOTIFY_PERSON: "person.alice",
+        },
+        options={
+            CONF_NOTIFY_DEVICE_ID: "device_abc",
+            CONF_NOTIFY_PERSON: "person.alice",
+        },
+        version=4,
+    )
+    entry.add_to_hass(hass)
+
+    result = await _reach_options_profile_step(hass, entry, PROFILE_METHOD_NOTIFY)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_NOTIFY_DEVICE_ID: ["device_abc"]},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert CONF_NOTIFY_PERSON not in result["data"]
+    assert CONF_NOTIFY_PERSON not in entry.data
+    assert CONF_NOTIFY_PERSON not in entry.options
 
 
 async def test_flow_clearing_stabilized_sensor_removes_it_on_second_visit(
